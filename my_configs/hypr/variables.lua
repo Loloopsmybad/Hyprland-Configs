@@ -152,4 +152,8 @@ return {
 
     -- Night light
     kbNightLight               = "SUPER + SHIFT + G",
+
+    -- Theme
+    kbSchemeNext               = "SUPER + ALT + bracketright",
+    kbSchemePrev               = "SUPER + ALT + bracketleft",
 }

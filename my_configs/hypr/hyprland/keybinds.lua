@@ -218,6 +218,10 @@ create_bind(
 -- Night light toggle
 create_bind(vars.kbNightLight, hl.dsp.exec_cmd("/home/kanishk/.config/hypr/scripts/toggle-nightlight.sh"))
 
+-- Theme cycle
+create_bind(vars.kbSchemeNext, hl.dsp.exec_cmd("/home/kanishk/.config/hypr/scripts/cycle-scheme.sh next"))
+create_bind(vars.kbSchemePrev, hl.dsp.exec_cmd("/home/kanishk/.config/hypr/scripts/cycle-scheme.sh prev"))
+
 -- Testing
 create_bind(
     "SUPER + ALT + F12",
