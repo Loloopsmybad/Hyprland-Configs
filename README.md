@@ -75,7 +75,7 @@ Screen locker with multiple layouts + **video background support**.
 | File | Purpose |
 |------|---------|
 | `layout_video.conf` | hyprlock layout with transparent `background` |
-| `hypridle.conf` | Starts/stops mpvpaper on idle + suspend |
+| `hypridle.conf` | Smooth 2min fade to 0% brightness via `scripts/fade-brightness.sh`, restores on activity/resume + suspend |
 | `hypr-user.lua` | `Super+L` triggers mpvpaper + hyprlock |
 | `wlogout/layout` | Lock button in power menu uses video bg |
 
