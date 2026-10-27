@@ -90,6 +90,9 @@
             "schemes": true
         }
     },
+    "lock": {
+        "enabled": false
+    },
     "services": {
         "audioIncrement": 0.1,
         "brightnessIncrement": 0.02,
