@@ -9,9 +9,6 @@ hl.config({
         workspace_swipe_direction_lock           = true,
         workspace_swipe_direction_lock_threshold = 10,
         workspace_swipe_create_new               = true,
-        -- 0.57 defaults this to true ("natural" scrolling) which flips the
-        -- swipe direction; false restores the pre-0.57 feel
-        workspace_swipe_invert                   = false,
     },
 })
 
