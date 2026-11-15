@@ -1,6 +1,6 @@
 {
   "theme": {
-    "postHook": "bash /home/kanishk/.config/caelestia/hooks/foot-theme.sh",
+    "postHook": "bash /home/kanishk/.config/caelestia/hooks/theme-post.sh",
     "enableObsidian": true,
     "enableVscode": true
   }
