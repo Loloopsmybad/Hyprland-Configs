@@ -148,32 +148,48 @@ hyprctl reload
 
 ## <img src="https://cdn-icons-png.flaticon.com/512/3658695.png" width="20"/> Screen Dim
 
-A toggleable full-screen software dim — **`Super + Shift + D`** (`kbScreenDim`).
+A software screen dim with **both** an automatic and a manual mode:
+
+- **Auto:** after **45s idle** the whole screen dims via a shader overlay and undims the moment you touch the keyboard/mouse (`hypridle` listener). This sits *in front of* your existing 120s hardware-brightness fade to 0% — dim first, then fade, then suspend
+- **Manual:** **`Super + Shift + D`** (`kbScreenDim`) toggles the same dim on demand. A manual dim survives idle resumes until you toggle it off again
+
+Mechanics:
 
 - Applies a fragment shader through Hyprland's `decoration:screen_shader` option
 - Does **not** touch hardware brightness, so it composes cleanly with the idle `fade-brightness.sh` listeners and works on external monitors too
 - Uses `hyprctl eval` (Lua API) because `hyprctl keyword` is currently broken in Hyprland 0.57's Lua config mode
+- Shader must be GLSL ES 3.00 (`#version 300 es`) — legacy `varying`/`gl_FragColor` shaders fail to link since Hyprland 0.50
 
 **Files:**
 
 | File | Purpose |
 |------|---------|
 | `my_configs/hypr/shaders/dim.frag` | The dim shader — edit `DIM` (0.0 = black, 1.0 = no dim) to taste |
-| `my_configs/hypr/scripts/toggle-dim.sh` | Toggle script (state tracked in `$XDG_RUNTIME_DIR`) |
+| `my_configs/hypr/scripts/dim-screen.sh` | `on` / `off` / `toggle` control script (used by hypridle *and* the keybind) |
+| `my_configs/hypr/hypridle.conf` | Auto-dim listener (45s) alongside the brightness fade |
 
 ### Add it to your system
 
 ```bash
 mkdir -p ~/.config/hypr/shaders
 cp my_configs/hypr/shaders/dim.frag ~/.config/hypr/shaders/
-cp my_configs/hypr/scripts/toggle-dim.sh ~/.config/hypr/scripts/
-chmod +x ~/.config/hypr/scripts/toggle-dim.sh
+cp my_configs/hypr/scripts/dim-screen.sh ~/.config/hypr/scripts/
+chmod +x ~/.config/hypr/scripts/dim-screen.sh
 
-# variables.lua:    kbScreenDim = "SUPER + SHIFT + D",
-# keybinds.lua:     create_bind(vars.kbScreenDim, hl.dsp.exec_cmd("/home/<you>/.config/hypr/scripts/toggle-dim.sh"))
+# hypridle.conf — auto dim:
+#    listener {
+#        timeout = 45
+#        on-timeout = ~/.config/hypr/scripts/dim-screen.sh on
+#        on-resume = ~/.config/hypr/scripts/dim-screen.sh off auto
+#    }
 
-hyprctl reload
+# keybinds.lua — manual toggle:
+#    create_bind(vars.kbScreenDim, hl.dsp.exec_cmd("/home/<you>/.config/hypr/scripts/dim-screen.sh toggle"))
+
+hyprctl reload && pkill hypridle; hypridle &
 ```
+
+Or just run `bash install.sh` and pick **3**.
 
 ---
 
@@ -214,6 +230,8 @@ cp my_configs/caelestia/hooks/theme-post.sh ~/.config/caelestia/hooks/
 bash ~/.config/hypr/scripts/dolphin-colors.sh
 ```
 
+Or just run `bash install.sh` and pick **4** (steps 3–5 are automated).
+
 > **Note:** KDE apps read `kdeglobals` at startup — running apps are nudged live where supported, otherwise restart the app after switching schemes.
 
 ---
@@ -228,7 +246,8 @@ bash install.sh
 What do you want to install?
   1) liquidglass widgets
   2) hyprquickpaper wallpaper picker
-  3) Both
+  3) screen dim mod (auto + Super+Shift+D)
+  4) dolphin theming (KDE apps follow Caelestia)
   a) All
   Enter = cancel
 ```
