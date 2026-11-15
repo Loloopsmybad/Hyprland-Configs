@@ -7,7 +7,7 @@
 <h1 align="center">Hyprland Configs</h1>
 
 <p align="center">
-  Custom <b>Quickshell widgets</b>, <b>hyprlock themes</b>, and <b>wallpaper tools</b> for Hyprland.<br/>
+  Custom <b>Quickshell widgets</b>, <b>hyprlock themes</b>, <b>wallpaper tools</b>, and <b>Caelestia scheme integrations</b> for Hyprland.<br/>
   Built for <code>Caelestia</code> shell on <code>Quickshell 0.3.1+</code>
 </p>
 
@@ -112,6 +112,112 @@ echo -e "[Theme]\nCurrent=forest" | sudo tee /etc/sddm.conf.d/theme.conf
 
 ---
 
+## <img src="https://cdn-icons-png.flaticon.com/512/3658695.png" width="20"/> Caelestia Colour Switcher
+
+Cycles through every installed Caelestia colour scheme with a notification after each switch.
+
+**Keybinds** (defined in `variables.lua`):
+
+| Keybind | Variable | Action |
+|---------|----------|--------|
+| `Super + Alt + ]` | `kbSchemeNext` | Next scheme |
+| `Super + Alt + [` | `kbSchemePrev` | Previous scheme |
+
+**Requires:** `caelestia` CLI (`scheme list / set / get`) and schemes installed — see the [caelestia-mods](https://github.com/Loloopsmybad/caelestia-mods) repo for 92 community palettes.
+
+### Add it to your system
+
+```bash
+# 1. Copy the script
+cp my_configs/hypr/scripts/cycle-scheme.sh ~/.config/hypr/scripts/
+chmod +x ~/.config/hypr/scripts/cycle-scheme.sh
+
+# 2. Add to ~/.config/hypr/variables.lua (inside the vars table)
+#    kbSchemeNext               = "SUPER + ALT + bracketright",
+#    kbSchemePrev               = "SUPER + ALT + bracketleft",
+
+# 3. Add to ~/.config/hypr/hyprland/keybinds.lua
+#    create_bind(vars.kbSchemeNext, hl.dsp.exec_cmd("/home/<you>/.config/hypr/scripts/cycle-scheme.sh next"))
+#    create_bind(vars.kbSchemePrev, hl.dsp.exec_cmd("/home/<you>/.config/hypr/scripts/cycle-scheme.sh prev"))
+
+# 4. Reload
+hyprctl reload
+```
+
+---
+
+## <img src="https://cdn-icons-png.flaticon.com/512/3658695.png" width="20"/> Screen Dim
+
+A toggleable full-screen software dim — **`Super + Shift + D`** (`kbScreenDim`).
+
+- Applies a fragment shader through Hyprland's `decoration:screen_shader` option
+- Does **not** touch hardware brightness, so it composes cleanly with the idle `fade-brightness.sh` listeners and works on external monitors too
+- Uses `hyprctl eval` (Lua API) because `hyprctl keyword` is currently broken in Hyprland 0.57's Lua config mode
+
+**Files:**
+
+| File | Purpose |
+|------|---------|
+| `my_configs/hypr/shaders/dim.frag` | The dim shader — edit `DIM` (0.0 = black, 1.0 = no dim) to taste |
+| `my_configs/hypr/scripts/toggle-dim.sh` | Toggle script (state tracked in `$XDG_RUNTIME_DIR`) |
+
+### Add it to your system
+
+```bash
+mkdir -p ~/.config/hypr/shaders
+cp my_configs/hypr/shaders/dim.frag ~/.config/hypr/shaders/
+cp my_configs/hypr/scripts/toggle-dim.sh ~/.config/hypr/scripts/
+chmod +x ~/.config/hypr/scripts/toggle-dim.sh
+
+# variables.lua:    kbScreenDim = "SUPER + SHIFT + D",
+# keybinds.lua:     create_bind(vars.kbScreenDim, hl.dsp.exec_cmd("/home/<you>/.config/hypr/scripts/toggle-dim.sh"))
+
+hyprctl reload
+```
+
+---
+
+## <img src="https://cdn-icons-png.flaticon.com/512/1169331.png" width="20"/> Dolphin Theming (KDE apps)
+
+Makes **Dolphin** (and every other KDE/Qt app: Kate, Ark, ...) follow the active Caelestia scheme.
+
+### How it works
+
+1. The `qtengine` Qt platform theme plugin renders the active scheme into a complete KColorScheme file at `~/.config/qtengine/caelestia.colors` on every `caelestia scheme set`
+2. `dolphin-colors.sh` exposes it to the standard KDE colour system:
+   - symlinks `~/.local/share/color-schemes/Caelestia.colors` → the qtengine file (always current)
+   - registers `ColorScheme=Caelestia` in `kdeglobals` via `kwriteconfig6`
+   - nudges running KDE apps with `plasma-apply-colorscheme` (best effort)
+3. The script is chained into the Caelestia `postHook` (`~/.config/caelestia/hooks/theme-post.sh`), so every scheme switch re-themes KDE apps automatically — no `theme.py` patching, nothing to re-apply after CLI updates
+
+### Add it to your system
+
+```bash
+# 1. Install the qtengine plugin and point Qt at it
+yay -S qtengine
+#    In your Hyprland env:
+#    hl.env("QT_QPA_PLATFORMTHEME", "qtengine")
+
+# 2. Generate the colours file once (any scheme switch does this)
+caelestia scheme set -n <some scheme>
+
+# 3. Copy the pieces
+cp my_configs/hypr/scripts/dolphin-colors.sh ~/.config/hypr/scripts/
+chmod +x ~/.config/hypr/scripts/dolphin-colors.sh
+mkdir -p ~/.config/caelestia/hooks
+cp my_configs/caelestia/hooks/theme-post.sh ~/.config/caelestia/hooks/
+
+# 4. Point the Caelestia postHook at the chain in ~/.config/caelestia/cli.json
+#    "postHook": "bash <home>/.config/caelestia/hooks/theme-post.sh"
+
+# 5. Run once + restart Dolphin
+bash ~/.config/hypr/scripts/dolphin-colors.sh
+```
+
+> **Note:** KDE apps read `kdeglobals` at startup — running apps are nudged live where supported, otherwise restart the app after switching schemes.
+
+---
+
 ## <img src="https://cdn-icons-png.flaticon.com/512/2885/2885417.png" width="20"/> Install
 
 ```bash
@@ -200,6 +306,8 @@ source = $hyprlockDir/layouts/layout_video.conf
 |------------|-----|
 | [Quickshell](https://quickshell.outfoxxed.me/) `0.3.1+` | Widgets |
 | [Hyprland](https://hyprland.org/) `0.56+` | Compositor |
+| [caelestia](https://github.com/caelestia-dots/shell) CLI | Colour switcher, Dolphin theming |
+| [qtengine](https://aur.archlinux.org/packages/qtengine) | Dolphin theming |
 | [hyprlock](https://github.com/hyprwm/hyprlock) | Screen locking |
 | [mpvpaper](https://github.com/GhostNaN/mpvpaper) | Video backgrounds |
 | SDDM | Login screen theme |
