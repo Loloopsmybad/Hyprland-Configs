@@ -153,6 +153,9 @@ return {
     -- Night light
     kbNightLight               = "SUPER + SHIFT + G",
 
+    -- Screen dim
+    kbScreenDim                = "SUPER + SHIFT + D",
+
     -- Theme
     kbSchemeNext               = "SUPER + ALT + bracketright",
     kbSchemePrev               = "SUPER + ALT + bracketleft",
