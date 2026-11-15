@@ -219,7 +219,7 @@ create_bind(
 create_bind(vars.kbNightLight, hl.dsp.exec_cmd("/home/kanishk/.config/hypr/scripts/toggle-nightlight.sh"))
 
 -- Screen dim toggle
-create_bind(vars.kbScreenDim, hl.dsp.exec_cmd("/home/kanishk/.config/hypr/scripts/toggle-dim.sh"))
+create_bind(vars.kbScreenDim, hl.dsp.exec_cmd("/home/kanishk/.config/hypr/scripts/dim-screen.sh toggle"))
 
 -- Theme cycle
 create_bind(vars.kbSchemeNext, hl.dsp.exec_cmd("/home/kanishk/.config/hypr/scripts/cycle-scheme.sh next"))
