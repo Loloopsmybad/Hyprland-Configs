@@ -159,11 +159,13 @@ hl.window_rule({ match = { class = "kitty" }, no_blur = true })
 -- VS Code: reduced opacity
 hl.window_rule({ match = { class = "code" }, opacity = 0.85 })
 
--- Dolphin: slightly transparent
-hl.window_rule({ match = { class = "org.kde.dolphin" }, opacity = 0.85 })
+-- Dolphin: slightly transparent, opaque when fullscreen
+hl.window_rule({ match = { class = "org.kde.dolphin", fullscreen = false }, opacity = 0.95 })
+hl.window_rule({ match = { class = "org.kde.dolphin", fullscreen = true }, opacity = 1 })
 
--- Obsidian: slightly transparent
-hl.window_rule({ match = { class = "md.obsidian.Obsidian" }, opacity = 0.85 })
+-- Obsidian: slightly transparent, opaque when fullscreen
+hl.window_rule({ match = { class = "md.obsidian.Obsidian", fullscreen = false }, opacity = 0.9 })
+hl.window_rule({ match = { class = "md.obsidian.Obsidian", fullscreen = true }, opacity = 1 })
 
 -- Steam
 tagged_rule(float_tag, { { class = "steam", title = "Friends List" } })
