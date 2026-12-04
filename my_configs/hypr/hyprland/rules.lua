@@ -162,6 +162,9 @@ hl.window_rule({ match = { class = "code" }, opacity = 0.85 })
 -- Dolphin: slightly transparent
 hl.window_rule({ match = { class = "org.kde.dolphin" }, opacity = 0.85 })
 
+-- Obsidian: slightly transparent
+hl.window_rule({ match = { class = "md.obsidian.Obsidian" }, opacity = 0.85 })
+
 -- Steam
 tagged_rule(float_tag, { { class = "steam", title = "Friends List" } })
 tagged_rule(xwl_popup_tag, { { class = "steam", title = "" } })
