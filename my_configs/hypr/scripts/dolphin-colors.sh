@@ -126,8 +126,9 @@ elif command -v kwriteconfig5 >/dev/null 2>&1; then
 fi
 
 # 4. Running KDE apps have no cross-app palette notification outside Plasma.
-#    Restart open Dolphin windows so the new palette is visible right away,
-#    reopening each window in the folder it was showing.
+#    Restart open Dolphin windows so the new palette is visible right away.
+#    Remember each window's folder *and workspace*, then put it back exactly
+#    where it was instead of dragging it to the current workspace.
 if pgrep -x dolphin >/dev/null 2>&1; then
     mapfile -t folders < <(
         hyprctl clients -j 2>/dev/null | python3 -c '
@@ -139,15 +140,36 @@ try:
 except (ValueError, OSError):
     sys.exit()
 
-paths = []
+seen = set()
 for client in clients:
     if "dolphin" not in client.get("class", "").lower():
         continue
     title = client.get("title", "")
     path = title.rsplit(" — Dolphin", 1)[0].strip()
-    if path.startswith("/") and path not in paths:
-        paths.append(path)
-print("\n".join(paths))
+    workspace = (client.get("workspace") or {}).get("name", "")
+    if not path.startswith("/") or not workspace:
+        continue
+    key = (path, workspace)
+    if key in seen:
+        continue
+    seen.add(key)
+    print(f"{path}\t{workspace}")
+'
+    )
+
+    mapfile -t old_addresses < <(
+        hyprctl clients -j 2>/dev/null | python3 -c '
+import json
+import sys
+
+try:
+    clients = json.load(sys.stdin)
+except (ValueError, OSError):
+    sys.exit()
+
+for client in clients:
+    if "dolphin" in client.get("class", "").lower():
+        print(client.get("address", ""))
 '
     )
 
@@ -155,8 +177,34 @@ print("\n".join(paths))
     sleep 0.3
 
     if [ "${#folders[@]}" -gt 0 ]; then
-        for folder in "${folders[@]}"; do
+        for entry in "${folders[@]}"; do
+            folder=${entry%%$'\t'*}
+            workspace=${entry#*$'\t'}
             setsid "$HOME/.config/hypr/scripts/dolphin-launch.sh" "$folder" >/dev/null 2>&1 < /dev/null &
+            sleep 0.5
+
+            new_address=$(
+                OLD_ADDRS="$(IFS=,; echo "${old_addresses[*]}")" hyprctl clients -j 2>/dev/null | python3 -c '
+import json
+import os
+import sys
+
+old = set(filter(None, os.environ.get("OLD_ADDRS", "").split(",")))
+try:
+    clients = json.load(sys.stdin)
+except (ValueError, OSError):
+    sys.exit()
+
+for client in clients:
+    if "dolphin" in client.get("class", "").lower() and client.get("address", "") not in old:
+        print(client.get("address", ""))
+        break
+'
+            )
+            if [ -n "$new_address" ]; then
+                hyprctl dispatch "hl.dsp.window.move({ workspace = '$workspace', window = 'address:$new_address' })" >/dev/null 2>&1 || true
+                old_addresses+=("$new_address")
+            fi
         done
     else
         setsid "$HOME/.config/hypr/scripts/dolphin-launch.sh" >/dev/null 2>&1 < /dev/null &
