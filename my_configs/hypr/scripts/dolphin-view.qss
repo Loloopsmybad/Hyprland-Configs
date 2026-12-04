@@ -1,0 +1,2 @@
+/* Forces Qt to re-polish KDE item views so icon/folder labels follow the
+   active colour scheme instead of falling back to black text. */

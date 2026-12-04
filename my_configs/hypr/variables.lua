@@ -7,9 +7,9 @@ return {
 
     -- Apps
     terminal                   = "foot",
-    browser                    = "qs -c hyprquickpaper",
+    browser                    = "/home/kanishk/.config/hypr/scripts/open-wallpaper-switcher.sh",
     editor                     = "code",
-    fileExplorer               = "dolphin",
+    fileExplorer               = "/home/kanishk/.config/hypr/scripts/dolphin-launch.sh",
     audioSettings              = "pwvucontrol",
 
     -- Touchpad
