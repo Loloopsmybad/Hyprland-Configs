@@ -126,90 +126,60 @@ elif command -v kwriteconfig5 >/dev/null 2>&1; then
 fi
 
 # 4. Running KDE apps have no cross-app palette notification outside Plasma.
-#    Restart open Dolphin windows so the new palette is visible right away.
-#    Remember each window's folder *and workspace*, then put it back exactly
-#    where it was instead of dragging it to the current workspace.
-if pgrep -x dolphin >/dev/null 2>&1; then
-    mapfile -t folders < <(
-        hyprctl clients -j 2>/dev/null | python3 -c '
+#    Restart only the Dolphin windows on the current workspace, in place.
+#    Windows on other workspaces are left completely alone.
+active_ws=$(hyprctl activeworkspace -j 2>/dev/null | python3 -c '
 import json
 import sys
 
 try:
-    clients = json.load(sys.stdin)
+    print(json.load(sys.stdin).get("name", ""))
 except (ValueError, OSError):
-    sys.exit()
+    pass
+')
 
-seen = set()
-for client in clients:
-    if "dolphin" not in client.get("class", "").lower():
-        continue
-    title = client.get("title", "")
-    path = title.rsplit(" — Dolphin", 1)[0].strip()
-    workspace = (client.get("workspace") or {}).get("name", "")
-    if not path.startswith("/") or not workspace:
-        continue
-    key = (path, workspace)
-    if key in seen:
-        continue
-    seen.add(key)
-    print(f"{path}\t{workspace}")
-'
-    )
-
-    mapfile -t old_addresses < <(
-        hyprctl clients -j 2>/dev/null | python3 -c '
-import json
-import sys
-
-try:
-    clients = json.load(sys.stdin)
-except (ValueError, OSError):
-    sys.exit()
-
-for client in clients:
-    if "dolphin" in client.get("class", "").lower():
-        print(client.get("address", ""))
-'
-    )
-
-    pkill -x dolphin || true
-    sleep 0.3
-
-    if [ "${#folders[@]}" -gt 0 ]; then
-        for entry in "${folders[@]}"; do
-            folder=${entry%%$'\t'*}
-            workspace=${entry#*$'\t'}
-            setsid "$HOME/.config/hypr/scripts/dolphin-launch.sh" "$folder" >/dev/null 2>&1 < /dev/null &
-            sleep 0.5
-
-            new_address=$(
-                OLD_ADDRS="$(IFS=,; echo "${old_addresses[*]}")" hyprctl clients -j 2>/dev/null | python3 -c '
+if [ -n "$active_ws" ]; then
+    mapfile -t windows < <(
+        hyprctl clients -j 2>/dev/null | ACTIVE_WS="$active_ws" python3 -c '
 import json
 import os
 import sys
 
-old = set(filter(None, os.environ.get("OLD_ADDRS", "").split(",")))
+active = os.environ.get("ACTIVE_WS", "")
 try:
     clients = json.load(sys.stdin)
 except (ValueError, OSError):
     sys.exit()
 
 for client in clients:
-    if "dolphin" in client.get("class", "").lower() and client.get("address", "") not in old:
-        print(client.get("address", ""))
-        break
+    if "dolphin" not in client.get("class", "").lower():
+        continue
+    if str((client.get("workspace") or {}).get("name", "")) != active:
+        continue
+    path = client.get("title", "").rsplit(" — Dolphin", 1)[0].strip()
+    print(client.get("address", "") + "\t" + path)
 '
-            )
-            if [ -n "$new_address" ]; then
-                hyprctl dispatch "hl.dsp.window.move({ workspace = '$workspace', window = 'address:$new_address' })" >/dev/null 2>&1 || true
-                old_addresses+=("$new_address")
-            fi
+    )
+
+    if [ "${#windows[@]}" -gt 0 ]; then
+        for entry in "${windows[@]}"; do
+            address=${entry%%$'\t'*}
+            folder=${entry#*$'\t'}
+            [ -n "$address" ] && hyprctl dispatch "hl.dsp.window.close({ window = 'address:$address' })" >/dev/null 2>&1 || true
         done
-    else
-        setsid "$HOME/.config/hypr/scripts/dolphin-launch.sh" >/dev/null 2>&1 < /dev/null &
+        sleep 0.4
+
+        for entry in "${windows[@]}"; do
+            folder=${entry#*$'\t'}
+            if [ -n "$folder" ]; then
+                setsid "$HOME/.config/hypr/scripts/dolphin-launch.sh" "$folder" >/dev/null 2>&1 < /dev/null &
+            else
+                setsid "$HOME/.config/hypr/scripts/dolphin-launch.sh" >/dev/null 2>&1 < /dev/null &
+            fi
+            sleep 0.6
+        done
+        disown 2>/dev/null || true
     fi
-    disown 2>/dev/null || true
 fi
 
 echo "dolphin-colors: KDE apps now use '$SCHEME' (live)"
